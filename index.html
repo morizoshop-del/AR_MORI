@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>MORIZO HEAD</title>
+    <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.4.0/model-viewer.min.js"></script>
+    <style>
+        body { margin: 0; background-color: #f0f0f0; overflow: hidden; }
+        model-viewer { width: 100%; height: 100vh; display: block; }
+        
+        #menu-icon {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            width: 40px;
+            height: 40px;
+            background-color: #AC88FF;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            cursor: pointer;
+            z-index: 1000;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+        }
+        .bar { width: 22px; height: 3px; background-color: white; border-radius: 2px; }
+
+        #shadow-toggle {
+            position: absolute;
+            top: 70px;
+            left: 20px;
+            width: 40px;
+            height: 40px;
+            background-color: white;
+            border: 2px solid #AC88FF;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 1000;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            font-size: 12px;
+            font-weight: bold;
+            color: #AC88FF;
+        }
+
+        #popup-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+        }
+        #popup-content {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            width: 80%;
+            max-width: 320px;
+            text-align: center;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+            line-height: 1.6;
+            word-break: keep-all;
+        }
+        #popup-content h3 { margin-top: 0; color: #AC88FF; font-size: 1.2em; }
+        #popup-content p { font-size: 0.9em; color: #444; margin-bottom: 20px; text-align: left; }
+        #close-btn {
+            background-color: #AC88FF;
+            color: white;
+            border: none;
+            padding: 10px 30px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        #capture-button {
+            position: absolute;
+            bottom: 40px;
+            right: 20px;
+            width: 55px;
+            height: 55px;
+            border-radius: 50%;
+            border: 4px solid white;
+            background-color: #AC88FF;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            touch-action: none;
+            z-index: 10;
+        }
+
+        #flash {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: white;
+            opacity: 0;
+            pointer-events: none;
+            z-index: 100;
+        }
+        @keyframes flash-anim {
+            0% { opacity: 0.8; }
+            100% { opacity: 0; }
+        }
+
+        model-viewer[ar-status="object-placed"] #capture-button,
+        model-viewer[ar-status="session-started"] #capture-button {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div id="flash"></div>
+
+    <div id="menu-icon">
+        <div class="bar"></div>
+        <div class="bar"></div>
+        <div class="bar"></div>
+    </div>
+
+    <div id="shadow-toggle">ON</div>
+
+    <div id="popup-overlay">
+        <div id="popup-content">
+            <h3>제작자 : 森ZÖ</h3>
+            <p>
+                기본 뷰어 모드에서는 보라색 원형 버튼을 클릭하여 3D 모델 사진을 촬영할 수 있습니다.<br><br>
+                ON/OFF 버튼은 모델의 그림자를 끄거나 켤 수 있습니다.<br><br>
+                다운로드된 이미지는 스티커처럼 자유롭게 응용이 가능하며, 이미지 자체의 상업적 판매는 엄격히 금지합니다.<br><br>
+                AR 모드에서의 사진 촬영 기능은 보안 상 제공되지 않습니다.
+            </p>
+            <button id="close-btn">확인</button>
+        </div>
+    </div>
+
+    <model-viewer 
+        id="koke-model"
+        src="morizohead1.glb" 
+        ar 
+        ar-modes="webxr scene-viewer quick-look" 
+        ar-placement="floor"
+        ar-scale="fixed"
+        camera-controls 
+        auto-rotate 
+        shadow-intensity="0.3" 
+        shadow-softness="1"
+        crossorigin="anonymous"
+        camera-orbit="0deg 75deg 105%"
+        min-camera-orbit="auto auto 50%"
+        max-camera-orbit="auto auto 200%"
+        interpolation-decay="200"
+        bounds="tight"
+        touch-action="none"
+        preserve-drawing-buffer
+    > 
+        <button slot="ar-button" style="background-color: #AC88FF; color: white; border-radius: 20px; border: none; position: absolute; bottom: 50px; left: 50%; transform: translateX(-50%); padding: 12px 24px; cursor: pointer; font-weight: bold; box-shadow: 0 4px 10px rgba(0,0,0,0.1); z-index: 5;">
+            AR MODE
+        </button>
+        <div id="capture-button"></div>
+    </model-viewer>
+
+    <script>
+        const modelViewer = document.querySelector("#koke-model");
+        const captureButton = document.querySelector("#capture-button");
+        const flash = document.querySelector("#flash");
+        const menuIcon = document.querySelector("#menu-icon");
+        const shadowToggle = document.querySelector("#shadow-toggle");
+        const popupOverlay = document.querySelector("#popup-overlay");
+        const closeBtn = document.querySelector("#close-btn");
+
+        menuIcon.addEventListener("click", () => {
+            popupOverlay.style.display = "flex";
+        });
+
+        closeBtn.addEventListener("click", () => {
+            popupOverlay.style.display = "none";
+        });
+
+        popupOverlay.addEventListener("click", (e) => {
+            if (e.target === popupOverlay) popupOverlay.style.display = "none";
+        });
+
+        shadowToggle.addEventListener("click", () => {
+            if (modelViewer.shadowIntensity > 0) {
+                modelViewer.shadowIntensity = 0;
+                shadowToggle.innerText = "OFF";
+                shadowToggle.style.backgroundColor = "#eee";
+                shadowToggle.style.color = "#999";
+                shadowToggle.style.borderColor = "#ccc";
+            } else {
+                modelViewer.shadowIntensity = 0.3;
+                shadowToggle.innerText = "ON";
+                shadowToggle.style.backgroundColor = "white";
+                shadowToggle.style.color = "#AC88FF";
+                shadowToggle.style.borderColor = "#AC88FF";
+            }
+        });
+
+        let isDragging = false;
+        let startX, startY;
+
+        captureButton.addEventListener("pointerdown", (e) => {
+            isDragging = false;
+            startX = e.clientX;
+            startY = e.clientY;
+            captureButton.dataset.offsetX = e.clientX - captureButton.offsetLeft;
+            captureButton.dataset.offsetY = e.clientY - captureButton.offsetTop;
+            captureButton.setPointerCapture(e.pointerId);
+        });
+
+        captureButton.addEventListener("pointermove", (e) => {
+            if (!captureButton.hasPointerCapture(e.pointerId)) return;
+            const dx = e.clientX - startX;
+            const dy = e.clientY - startY;
+            if (Math.abs(dx) > 5 || Math.abs(dy) > 5) isDragging = true;
+            captureButton.style.left = (e.clientX - captureButton.dataset.offsetX) + "px";
+            captureButton.style.top = (e.clientY - captureButton.dataset.offsetY) + "px";
+            captureButton.style.bottom = "auto";
+            captureButton.style.right = "auto";
+        });
+
+        captureButton.addEventListener("pointerup", (e) => {
+            captureButton.releasePointerCapture(e.pointerId);
+            if (!isDragging) {
+                flash.style.animation = "none";
+                flash.offsetHeight; 
+                flash.style.animation = "flash-anim 0.4s ease-out";
+                const dataUrl = modelViewer.toDataURL("image/png");
+                const link = document.createElement("a");
+                link.href = dataUrl;
+                link.download = `slime_${Date.now()}.png`;
+                link.click();
+            }
+        });
+
+        modelViewer.addEventListener('dblclick', () => {
+            modelViewer.cameraOrbit = "0deg 75deg 105%";
+            modelViewer.jumpCameraToGoal();
+        });
+    </script>
+</body>
+</html>
